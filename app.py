@@ -3,12 +3,18 @@ import os
 import requests
 import streamlit as st
 from dotenv import load_dotenv
+from streamlit.errors import StreamlitSecretNotFoundError
 
 load_dotenv()
 
 st.set_page_config(page_title="Weather App", page_icon="🌥️", layout="wide")
 
 API_KEY = os.getenv("OPENWEATHER_API_KEY")
+if not API_KEY:
+    try:
+        API_KEY = st.secrets["OPENWEATHER_API_KEY"]
+    except (KeyError, StreamlitSecretNotFoundError):
+        API_KEY = None
 
 st.title("Weather App ☁️")
 st.write(
@@ -22,7 +28,7 @@ if st.button("Fetch Weather"):
     if not city.strip():
         st.error("Please enter a city name.")
     elif not API_KEY:
-        st.error("OPENWEATHER_API_KEY is missing. Add it to the .env file.")
+        st.error("Set OPENWEATHER_API_KEY in your .env file or Streamlit secrets.")
     else:
         api_url = (
             "https://api.openweathermap.org/data/2.5/weather"
