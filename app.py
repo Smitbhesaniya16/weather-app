@@ -1,45 +1,56 @@
-import streamlit as st
+import os
+
 import requests
-import dotenv import load_dotenv    
+import streamlit as st
+from dotenv import load_dotenv
+
+load_dotenv()
 
 st.set_page_config(page_title="Weather App", page_icon="🌥️", layout="wide")
 
-API_KEY = '1c8b7de43bb6c1946a39128afea73be2'
+API_KEY = os.getenv("OPENWEATHER_API_KEY")
+
 st.title("Weather App ☁️")
-st.write("Welcome to the Weather App! This app allows you to check the current weather conditions for any city")
+st.write(
+    "Welcome to the Weather App! "
+    "Check the current weather conditions for any city."
+)
 
 city = st.text_input("Enter a city name:")
 
-API_URL=f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={API_KEY}&units=metric"
+if st.button("Fetch Weather"):
+    if not city.strip():
+        st.error("Please enter a city name.")
+    elif not API_KEY:
+        st.error("OPENWEATHER_API_KEY is missing. Add it to the .env file.")
+    else:
+        api_url = (
+            "https://api.openweathermap.org/data/2.5/weather"
+            f"?q={city.strip()}&appid={API_KEY}&units=metric"
+        )
 
-if(st.button("Fetch Weather")):
- 
-    responce = requests.get(API_URL)
-    if(responce.status_code == 200):
-        st.success('Weather data fetched successfully!')
-        data = responce.json()
-        print(data)
-        # st.write(data)
+        try:
+            response = requests.get(api_url, timeout=10)
+        except requests.RequestException:
+            st.error("Unable to connect to the weather service.")
+        else:
+            if response.status_code != 200:
+                st.error("Invalid city name or weather service error.")
+            else:
+                data = response.json()
+                st.success("Weather data fetched successfully!")
 
-    # fetch the weather details in variable
+                temperature = data["main"]["temp"]
+                humidity = data["main"]["humidity"]
+                wind_speed = data["wind"]["speed"]
+                weather = data["weather"][0]["main"]
+                name = data["name"]
+                country = data["sys"]["country"]
 
-        temperature = data['main']['temp']
-        humidity = data['main']['humidity']
-        wind_speed = data['wind']['speed']
-        weather = data['weather'][0]['main']
-        name = data['name']
-        country = data['sys']['country']
+                st.subheader(f"Weather for {name}, {country}")
 
-
-        st.subheader(f'Weather for {name}, {country}')
-
-
-        col1, col2, = st.columns(2) 
-        col3, col4 = st.columns(2)
-        col1.metric('Temperature',f'🌡️{temperature}°C  ') # display temperature in metric format
-        col2.metric('Humidity',f'💧{humidity}%') 
-        col3.metric('Wind Speed',f'💨{wind_speed}m/s') 
-        col4.metric('Weather',f'☁️{weather}')
-
-else:
-    st.error('invalid city name.')
+                col1, col2, col3, col4 = st.columns(4)
+                col1.metric("Temperature", f"🌡️ {temperature}°C")
+                col2.metric("Humidity", f"💧 {humidity}%")
+                col3.metric("Wind Speed", f"💨 {wind_speed} m/s")
+                col4.metric("Weather", f"☁️ {weather}")
